@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泡泡爪印后台管理</title>
+  <style>
+    :root {
+      --ink: #172534;
+      --muted: #647386;
+      --line: #d9e2e8;
+      --paper: #f6f8f5;
+      --surface: #ffffff;
+      --aqua: #1f9d9a;
+      --aqua-dark: #137473;
+      --coral: #f26d5b;
+      --sun: #f7bd43;
+      --green: #5f9d55;
+      --shadow: 0 16px 38px rgba(23, 37, 52, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      background: var(--paper);
+      line-height: 1.55;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 248px 1fr;
+    }
+
+    .sidebar {
+      padding: 28px 22px;
+      color: #ffffff;
+      background: #172534;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 34px;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--aqua), var(--coral));
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nav a,
+    .nav span {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      border-radius: 8px;
+      padding: 0 12px;
+      color: rgba(255, 255, 255, 0.78);
+      overflow: hidden;
+      transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .nav a:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .nav span {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      font-weight: 800;
+    }
+
+    .main {
+      padding: 32px;
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .top p {
+      max-width: 620px;
+      margin: 10px 0 0;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 14px;
+      color: #ffffff;
+      background: var(--aqua);
+      font-weight: 800;
+      cursor: pointer;
+      overflow: hidden;
+      position: relative;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .btn:hover {
+      box-shadow: 0 12px 24px rgba(31, 157, 154, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .btn.secondary {
+      color: var(--aqua-dark);
+      border: 1px solid #cae6e4;
+      background: #e6f6f4;
+    }
+
+    .btn.danger {
+      background: var(--coral);
+    }
+
+    .nav a:active,
+    .btn:active,
+    .mini:active {
+      transform: scale(0.96);
+    }
+
+    .click-feedback {
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .click-feedback::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.34);
+      transition: opacity 180ms ease;
+    }
+
+    .click-feedback.is-tapping::after {
+      opacity: 1;
+    }
+
+    .tap-ripple {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(255, 255, 255, 0.44);
+      animation: ripple 520ms ease-out forwards;
+    }
+
+    .mini .tap-ripple,
+    .btn.secondary .tap-ripple {
+      background: rgba(31, 157, 154, 0.2);
+    }
+
+    @keyframes ripple {
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(12);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tap-ripple {
+        display: none;
+      }
+
+      .nav a,
+      .btn,
+      .mini {
+        transition: none;
+      }
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      background: var(--surface);
+      box-shadow: 0 8px 22px rgba(23, 37, 52, 0.05);
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 180px 180px;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    input,
+    select {
+      min-height: 44px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--ink);
+      background: #fbfdfe;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--aqua);
+      box-shadow: 0 0 0 4px rgba(31, 157, 154, 0.13);
+    }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #405267;
+      background: #f1f6f6;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    td {
+      color: #304256;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      border-radius: 999px;
+      padding: 0 10px;
+      color: #ffffff;
+      background: var(--sun);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status.done {
+      background: var(--green);
+    }
+
+    .status.cancel {
+      background: var(--coral);
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini {
+      position: relative;
+      min-height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 160ms ease, background 160ms ease, border 160ms ease;
+    }
+
+    .mini.primary {
+      color: var(--aqua-dark);
+      border-color: #bbe3df;
+      background: #e9f8f6;
+    }
+
+    .mini.danger {
+      color: #b64234;
+      border-color: #ffd2cb;
+      background: #fff0ed;
+    }
+
+    .empty {
+      padding: 46px 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .hint {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 14px 18px;
+      }
+
+      .brand {
+        margin: 0;
+      }
+
+      .nav {
+        display: flex;
+        gap: 8px;
+      }
+
+      .main {
+        padding: 22px 16px;
+      }
+
+      .top,
+      .actions {
+        display: grid;
+        justify-content: stretch;
+      }
+
+      .stats,
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .panel {
+        overflow-x: auto;
+      }
+
+      table {
+        min-width: 860px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .sidebar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .stats,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M11.6 17.4c-1.7 1.5-4.8 1.2-5.5-.8-.7-2.1 1.5-4.2 3.6-6.4 1.2-1.3 3.4-1.3 4.6 0 2.1 2.2 4.3 4.3 3.6 6.4-.7 2-3.8 2.3-5.5.8-.2-.2-.6-.2-.8 0z"/><path d="M6.8 8.3c.8-.3 1-1.7.4-3-.6-1.3-1.8-2.1-2.6-1.8-.8.4-1 1.8-.4 3.1.6 1.3 1.8 2 2.6 1.7z"/><path d="M17.2 8.3c-.8-.3-1-1.7-.4-3 .6-1.3 1.8-2.1 2.6-1.8.8.4 1 1.8.4 3.1-.6 1.3-1.8 2-2.6 1.7z"/></svg>
+        </span>
+        <span>泡泡爪印后台</span>
+      </a>
+      <nav class="nav" aria-label="后台导航">
+        <span>预约管理</span>
+        <a href="index.html">返回前台</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="top">
+        <div>
+          <h1>预约管理</h1>
+          <p>查看前台提交的预约，更新确认状态，导出 CSV 给表格软件使用。当前静态版数据保存在本机浏览器中。</p>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" type="button" id="seedDemo">生成演示数据</button>
+          <button class="btn" type="button" id="exportCsv">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            导出 CSV
+          </button>
+          <button class="btn danger" type="button" id="clearAll">清空数据</button>
+        </div>
+      </div>
+
+      <section class="stats" aria-label="预约统计">
+        <div class="stat"><span>全部预约</span><strong id="totalCount">0</strong></div>
+        <div class="stat"><span>待确认</span><strong id="pendingCount">0</strong></div>
+        <div class="stat"><span>已确认</span><strong id="confirmedCount">0</strong></div>
+        <div class="stat"><span>今日预约</span><strong id="todayCount">0</strong></div>
+      </section>
+
+      <section class="toolbar" aria-label="筛选预约">
+        <input type="search" id="searchInput" placeholder="搜索姓名、电话、宠物类型或项目" />
+        <select id="statusFilter">
+          <option value="">全部状态</option>
+          <option>待确认</option>
+          <option>已确认</option>
+          <option>已完成</option>
+          <option>已取消</option>
+        </select>
+        <select id="serviceFilter">
+          <option value="">全部项目</option>
+          <option>清爽洗澡</option>
+          <option>精致洗剪</option>
+          <option>皮毛 SPA</option>
+          <option>猫咪舒缓护理</option>
+        </select>
+      </section>
+
+      <section class="panel" aria-label="预约列表">
+        <table>
+          <thead>
+            <tr>
+              <th>预约信息</th>
+              <th>联系方式</th>
+              <th>宠物与服务</th>
+              <th>备注</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="bookingRows"></tbody>
+        </table>
+        <div class="empty" id="emptyState">暂无预约。可以先回到前台提交一条，或生成演示数据查看效果。</div>
+      </section>
+
+      <p class="hint">提示：这个后台是静态演示版，不带账号登录和云数据库。真正上线收集顾客预约时，建议接入服务器或表单服务，避免数据只留在某台电脑浏览器里。</p>
+    </main>
+  </div>
+
+  <script>
+    function enableClickFeedback(selector) {
+      document.querySelectorAll(selector).forEach((element) => {
+        element.classList.add("click-feedback");
+        element.addEventListener("click", (event) => {
+          const rect = element.getBoundingClientRect();
+          const ripple = document.createElement("span");
+          ripple.className = "tap-ripple";
+          ripple.style.left = `${event.clientX - rect.left}px`;
+          ripple.style.top = `${event.clientY - rect.top}px`;
+          element.appendChild(ripple);
+          element.classList.add("is-tapping");
+          ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+          window.setTimeout(() => element.classList.remove("is-tapping"), 180);
+        });
+      });
+    }
+
+    enableClickFeedback(".nav a, .btn");
+
+    const storageKey = "petCareBookings";
+    const rows = document.getElementById("bookingRows");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const serviceFilter = document.getElementById("serviceFilter");
+
+    function getBookings() {
+      return JSON.parse(localStorage.getItem(storageKey) || "[]");
+    }
+
+    function saveBookings(bookings) {
+      localStorage.setItem(storageKey, JSON.stringify(bookings));
+    }
+
+    function statusClass(status) {
+      if (status === "已完成" || status === "已确认") return "done";
+      if (status === "已取消") return "cancel";
+      return "";
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function filteredBookings() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const status = statusFilter.value;
+      const service = serviceFilter.value;
+      return getBookings().filter((item) => {
+        const haystack = [item.owner, item.phone, item.pet, item.service, item.note].join(" ").toLowerCase();
+        return (!keyword || haystack.includes(keyword))
+          && (!status || item.status === status)
+          && (!service || item.service === service);
+      });
+    }
+
+    function renderStats(bookings) {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("totalCount").textContent = bookings.length;
+      document.getElementById("pendingCount").textContent = bookings.filter((item) => item.status === "待确认").length;
+      document.getElementById("confirmedCount").textContent = bookings.filter((item) => item.status === "已确认").length;
+      document.getElementById("todayCount").textContent = bookings.filter((item) => item.date === today).length;
+    }
+
+    function render() {
+      const bookings = getBookings();
+      const visible = filteredBookings();
+      renderStats(bookings);
+      emptyState.style.display = visible.length ? "none" : "block";
+      rows.innerHTML = visible.map((item) => `
+        <tr>
+          <td>
+            <strong>${escapeHtml(item.owner)}</strong><br />
+            ${escapeHtml(item.date)} ${escapeHtml(item.time)}<br />
+            <span style="color: var(--muted);">提交：${escapeHtml(item.createdAt)}</span>
+          </td>
+          <td>${escapeHtml(item.phone)}</td>
+          <td>${escapeHtml(item.pet)}<br />${escapeHtml(item.service)}</td>
+          <td>${escapeHtml(item.note || "无")}</td>
+          <td><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td>
+          <td>
+            <div class="row-actions">
+              <button class="mini primary" type="button" data-action="status" data-id="${item.id}" data-status="已确认">确认</button>
+              <button class="mini" type="button" data-action="status" data-id="${item.id}" data-status="已完成">完成</button>
+              <button class="mini" type="button" data-action="status" data-id="${item.id}" data-status="已取消">取消</button>
+              <button class="mini danger" type="button" data-action="delete" data-id="${item.id}">删除</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+      enableClickFeedback(".mini:not(.click-feedback)");
+    }
+
+    rows.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const id = button.dataset.id;
+      const action = button.dataset.action;
+      const bookings = getBookings();
+
+      if (action === "delete") {
+        saveBookings(bookings.filter((item) => item.id !== id));
+      }
+
+      if (action === "status") {
+        saveBookings(bookings.map((item) => item.id === id ? { ...item, status: button.dataset.status } : item));
+      }
+
+      render();
+    });
+
+    [searchInput, statusFilter, serviceFilter].forEach((control) => {
+      control.addEventListener("input", render);
+    });
+
+    document.getElementById("seedDemo").addEventListener("click", () => {
+      const demo = [
+        {
+          id: `demo-${Date.now()}-1`,
+          owner: "林女士",
+          phone: "13800001234",
+          pet: "小型犬",
+          service: "精致洗剪",
+          date: new Date().toISOString().slice(0, 10),
+          time: "14:00 - 16:00",
+          note: "比熊，毛结较多，怕吹风。",
+          status: "待确认",
+          createdAt: new Date().toLocaleString("zh-CN")
+        },
+        {
+          id: `demo-${Date.now()}-2`,
+          owner: "陈先生",
+          phone: "13900005678",
+          pet: "猫咪",
+          service: "猫咪舒缓护理",
+          date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+          time: "10:00 - 12:00",
+          note: "英短，第一次到店。",
+          status: "已确认",
+          createdAt: new Date().toLocaleString("zh-CN")
+        }
+      ];
+      saveBookings([...demo, ...getBookings()]);
+      render();
+    });
+
+    document.getElementById("clearAll").addEventListener("click", () => {
+      if (!confirm("确定清空全部预约数据吗？")) return;
+      saveBookings([]);
+      render();
+    });
+
+    document.getElementById("exportCsv").addEventListener("click", () => {
+      const bookings = filteredBookings();
+      const header = ["主人姓名", "电话", "宠物类型", "服务项目", "日期", "时段", "备注", "状态", "提交时间"];
+      const lines = bookings.map((item) => [
+        item.owner, item.phone, item.pet, item.service, item.date, item.time, item.note, item.status, item.createdAt
+      ].map((value) => `"${String(value || "").replace(/"/g, "\"\"")}"`).join(","));
+      const csv = "\ufeff" + [header.join(","), ...lines].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "泡泡爪印预约.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    render();
+  </script>
+</body>
+</html>
